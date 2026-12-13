@@ -1,0 +1,17 @@
+# Godot 4.x specific ignores
+.godot/
+
+# Imported assets
+*.import
+.import/
+
+# Mobile export builds
+/android/build/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.idea/
+.vscode/
