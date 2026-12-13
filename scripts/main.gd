@@ -1,13 +1,61 @@
 extends Control
 
-const ELEMENTS := {
-	"ild": {"name": "Ild", "color": Color(1.0, 0.35, 0.25)},
-	"vand": {"name": "Vand", "color": Color(0.25, 0.6, 1.0)},
-	"jord": {"name": "Jord", "color": Color(0.75, 0.5, 0.25)},
-	"luft": {"name": "Luft", "color": Color(0.8, 0.9, 1.0)},
-	"arkan": {"name": "Arkan", "color": Color(0.7, 0.35, 1.0)},
+const SCHOOLS := {
+	"incendium": {"name": "Incendium", "color": Color(1.0, 0.35, 0.2)},
+	"rimeweave": {"name": "Rimevæv", "color": Color(0.5, 0.8, 1.0)},
+	"tempest": {"name": "Tempest", "color": Color(0.95, 0.9, 0.4)},
+	"lumin": {"name": "Lumin", "color": Color(1.0, 0.95, 0.55)},
+	"gloom": {"name": "Skumring", "color": Color(0.45, 0.3, 0.75)},
+	"kraft": {"name": "Kraft", "color": Color(0.9, 0.5, 0.2)},
+	"sten": {"name": "Stenværk", "color": Color(0.65, 0.6, 0.55)},
 	"natur": {"name": "Natur", "color": Color(0.35, 0.85, 0.4)},
+	"liv": {"name": "Liv", "color": Color(0.9, 0.5, 0.7)},
+	"død": {"name": "Død", "color": Color(0.45, 0.45, 0.55)},
 }
+
+const SIZES := {
+	"punkt": {"name": "Punkt", "color": Color(0.9, 0.4, 0.4)},
+	"lille": {"name": "Lille område", "color": Color(0.95, 0.7, 0.3)},
+	"stort": {"name": "Stort område", "color": Color(0.8, 0.4, 0.85)},
+	"linje": {"name": "Linje", "color": Color(0.4, 0.8, 0.95)},
+	"selv": {"name": "Selv", "color": Color(0.6, 0.9, 0.6)},
+}
+
+const DELIVERIES := {
+	"berøring": {"name": "Berøring", "color": Color(0.75, 0.75, 0.8)},
+	"kast": {"name": "Kort kast", "color": Color(0.5, 0.7, 1.0)},
+	"sigtslinje": {"name": "Sigtslinje", "color": Color(0.6, 0.9, 1.0)},
+	"lang": {"name": "Lang rækkevidde", "color": Color(0.9, 0.6, 1.0)},
+}
+
+const DURATIONS := {
+	"øjeblik": {"name": "Øjeblikkelig", "color": Color(0.85, 0.85, 0.9)},
+	"kort": {"name": "Kort", "color": Color(0.5, 0.8, 0.6)},
+	"lang": {"name": "Lang", "color": Color(0.4, 0.6, 0.95)},
+	"vedvarende": {"name": "Vedvarende", "color": Color(0.9, 0.5, 0.9)},
+}
+
+const CATEGORY_NAMES := {
+	"skole": "Skole",
+	"størrelse": "Størrelse",
+	"levering": "Levering",
+	"varighed": "Varighed",
+}
+
+const ORDERS := [
+	{"name": "Ildkugle", "quote": "Jeg skal brænde én fjende af!", "recipe": {"skole": "incendium", "størrelse": "punkt", "levering": "kast", "varighed": "øjeblik"}},
+	{"name": "Ildstorm", "quote": "Jeg skal brænde hele lejren ned!", "recipe": {"skole": "incendium", "størrelse": "stort", "levering": "lang", "varighed": "lang"}},
+	{"name": "Lynspyd", "quote": "Slå ham ned fra sikker afstand!", "recipe": {"skole": "tempest", "størrelse": "punkt", "levering": "sigtslinje", "varighed": "øjeblik"}},
+	{"name": "Frostskud", "quote": "Frys banditten fast!", "recipe": {"skole": "rimeweave", "størrelse": "punkt", "levering": "kast", "varighed": "kort"}},
+	{"name": "Helerberøring", "quote": "Gør mig kampklar igen!", "recipe": {"skole": "liv", "størrelse": "punkt", "levering": "berøring", "varighed": "kort"}},
+	{"name": "Kraftstød", "quote": "Skub vægten væk!", "recipe": {"skole": "kraft", "størrelse": "punkt", "levering": "berøring", "varighed": "øjeblik"}},
+	{"name": "Skyggekappe", "quote": "Jeg skal forsvinde nu!", "recipe": {"skole": "gloom", "størrelse": "selv", "levering": "berøring", "varighed": "lang"}},
+	{"name": "Lysglimt", "quote": "Blænd fjenden!", "recipe": {"skole": "lumin", "størrelse": "punkt", "levering": "sigtslinje", "varighed": "øjeblik"}},
+	{"name": "Vildnis", "quote": "Få planterne til at kvæle dem!", "recipe": {"skole": "natur", "størrelse": "lille", "levering": "lang", "varighed": "lang"}},
+	{"name": "Jordskælv", "quote": "Ryst borgen!", "recipe": {"skole": "sten", "størrelse": "stort", "levering": "lang", "varighed": "øjeblik"}},
+	{"name": "Stormkald", "quote": "Kald lynene ned over marken!", "recipe": {"skole": "tempest", "størrelse": "stort", "levering": "sigtslinje", "varighed": "øjeblik"}},
+	{"name": "Dødens kulde", "quote": "Lad kulde tage hele flokken!", "recipe": {"skole": "død", "størrelse": "stort", "levering": "lang", "varighed": "vedvarende"}},
+]
 
 const CUSTOMER_NAMES := [
 	"Troldmanden Bram", "Elverpigen Lys", "Dragen Sortvinge",
@@ -22,21 +70,25 @@ const BAR_WIDTH := 400.0
 var score := 0
 var level := 1
 var state := "playing"
-var recipe: Array[String] = []
+var order: Dictionary = {}
+var categories: Array[String] = []
 var input_index := 0
 var patience := 0.0
 var patience_max := 1.0
+var available_schools: Array[String] = []
 
-var palette_ids: Array[String] = []
-var palette_nodes := {}
+var palette_buttons := []
 var slot_nodes: Array[ColorRect] = []
 
 var game_layer: Control
 var score_label: Label
 var status_label: Label
+var order_name_label: Label
+var order_quote_label: Label
 var customer_name_label: Label
 var customer_poly: Polygon2D
 var patience_fg: ColorRect
+var palette_header: Label
 var overlay: ColorRect
 var overlay_score: Label
 var overlay_reason: Label
@@ -94,56 +146,59 @@ func _build_ui() -> void:
 	score_label = _make_label("", 32, Color(0.9, 0.9, 0.95), Vector2(0, 100), Vector2(720, 44))
 	game_layer.add_child(score_label)
 
-	customer_name_label = _make_label("", 30, Color(0.85, 0.75, 1.0), Vector2(0, 190), Vector2(720, 40))
+	customer_name_label = _make_label("", 28, Color(0.85, 0.75, 1.0), Vector2(0, 188), Vector2(720, 40))
 	game_layer.add_child(customer_name_label)
 
 	customer_poly = Polygon2D.new()
-	customer_poly.position = Vector2(360, 330)
+	customer_poly.position = Vector2(360, 310)
 	game_layer.add_child(customer_poly)
 
 	var bar_bg := ColorRect.new()
 	bar_bg.color = Color(0.2, 0.18, 0.3)
-	bar_bg.position = Vector2(160, 450)
+	bar_bg.position = Vector2(160, 420)
 	bar_bg.size = Vector2(BAR_WIDTH, 26)
 	game_layer.add_child(bar_bg)
 
 	patience_fg = ColorRect.new()
 	patience_fg.color = Color(0.4, 0.9, 0.4)
-	patience_fg.position = Vector2(160, 450)
+	patience_fg.position = Vector2(160, 420)
 	patience_fg.size = Vector2(BAR_WIDTH, 26)
 	game_layer.add_child(patience_fg)
 
-	status_label = _make_label("", 28, Color(0.95, 0.9, 0.6), Vector2(0, 500), Vector2(720, 40))
+	order_name_label = _make_label("", 44, Color(1.0, 0.85, 0.4), Vector2(0, 478), Vector2(720, 56))
+	game_layer.add_child(order_name_label)
+
+	order_quote_label = _make_label("", 24, Color(0.8, 0.85, 1.0), Vector2(40, 540), Vector2(640, 36))
+	game_layer.add_child(order_quote_label)
+
+	status_label = _make_label("", 26, Color(0.95, 0.9, 0.6), Vector2(0, 588), Vector2(720, 38))
 	game_layer.add_child(status_label)
 
-	var recipe_label := _make_label("Bestilling (tryk i rækkefølge):", 26, Color(0.8, 0.8, 0.9), Vector2(0, 556), Vector2(720, 40))
-	game_layer.add_child(recipe_label)
-
-	var palette_label := _make_label("Ingredienser:", 26, Color(0.8, 0.8, 0.9), Vector2(0, 752), Vector2(720, 40))
-	game_layer.add_child(palette_label)
+	palette_header = _make_label("", 28, Color(0.8, 0.8, 0.9), Vector2(0, 760), Vector2(720, 40))
+	game_layer.add_child(palette_header)
 
 	overlay = ColorRect.new()
-	overlay.color = Color(0.0, 0.0, 0.0, 0.82)
+	overlay.color = Color(0.0, 0.0, 0.0, 0.85)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.visible = false
 	add_child(overlay)
 
-	var go_title := _make_label("SPIL SLUT", 56, Color(1.0, 0.4, 0.35), Vector2(0, 320), Vector2(720, 80))
+	var go_title := _make_label("SPIL SLUT", 56, Color(1.0, 0.4, 0.35), Vector2(0, 340), Vector2(720, 80))
 	overlay.add_child(go_title)
 
-	overlay_reason = _make_label("", 28, Color(0.95, 0.95, 0.95), Vector2(0, 420), Vector2(720, 44))
+	overlay_reason = _make_label("", 28, Color(0.95, 0.95, 0.95), Vector2(0, 440), Vector2(720, 44))
 	overlay.add_child(overlay_reason)
 
-	overlay_score = _make_label("", 34, Color(1.0, 0.85, 0.4), Vector2(0, 500), Vector2(720, 50))
+	overlay_score = _make_label("", 34, Color(1.0, 0.85, 0.4), Vector2(0, 520), Vector2(720, 50))
 	overlay.add_child(overlay_score)
 
 	restart_node = ColorRect.new()
 	restart_node.color = Color(0.2, 0.6, 0.3)
-	restart_node.position = Vector2(210, 640)
+	restart_node.position = Vector2(210, 660)
 	restart_node.size = Vector2(300, 90)
 	overlay.add_child(restart_node)
 
-	var restart_label := _make_label("START FORFRA", 30, Color(1, 1, 1), Vector2(210, 640), Vector2(300, 90))
+	var restart_label := _make_label("START FORFRA", 30, Color(1, 1, 1), Vector2(210, 660), Vector2(300, 90))
 	overlay.add_child(restart_label)
 
 
@@ -162,17 +217,19 @@ func _make_label(text: String, font_size: int, color: Color, pos: Vector2, size:
 func _new_round() -> void:
 	state = "playing"
 	input_index = 0
-	palette_ids = ELEMENTS.keys().slice(0, mini(4 + (level - 1) / 2, ELEMENTS.size()))
-	var length := mini(2 + level, 8)
-	recipe.clear()
-	for i in length:
-		recipe.append(palette_ids[randi() % palette_ids.size()])
-	patience_max = maxf(6.0, 15.0 - 0.7 * level)
+	available_schools = SCHOOLS.keys().slice(0, mini(4 + (level - 1) / 2, SCHOOLS.size()))
+	var pool := ORDERS.filter(func(o): return o["recipe"]["skole"] in available_schools)
+	order = pool[randi() % pool.size()]
+	categories = ["skole", "størrelse", "levering"]
+	if level >= 3:
+		categories.append("varighed")
+	patience_max = maxf(8.0, 18.0 - 1.0 * level)
 	patience = patience_max
 	_make_customer()
 	_build_slots()
 	_build_palette()
 	_update_score_label()
+	_update_order_label()
 	_update_status()
 
 
@@ -193,20 +250,21 @@ func _build_slots() -> void:
 	for slot in slot_nodes:
 		slot.queue_free()
 	slot_nodes.clear()
-	var slot_size := 84.0
-	var gap := 14.0
-	var total := recipe.size() * slot_size + (recipe.size() - 1) * gap
+	var slot_size := 150.0
+	var slot_h := 104.0
+	var gap := 16.0
+	var total := categories.size() * slot_size + (categories.size() - 1) * gap
 	var x := (720.0 - total) / 2.0
-	for id in recipe:
+	for cat in categories:
 		var slot := ColorRect.new()
 		slot.color = SLOT_COLOR
-		slot.position = Vector2(x, 620)
-		slot.size = Vector2(slot_size, slot_size)
+		slot.position = Vector2(x, 640)
+		slot.size = Vector2(slot_size, slot_h)
 		game_layer.add_child(slot)
 		slot_nodes.append(slot)
 		var lbl := Label.new()
-		lbl.text = ELEMENTS[id]["name"]
-		lbl.add_theme_font_size_override("font_size", 20)
+		lbl.text = CATEGORY_NAMES[cat] + ": ?"
+		lbl.add_theme_font_size_override("font_size", 24)
 		lbl.add_theme_color_override("font_color", Color(0.95, 0.95, 1.0))
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -216,32 +274,47 @@ func _build_slots() -> void:
 
 
 func _build_palette() -> void:
-	for node in palette_nodes.values():
-		node.queue_free()
-	palette_nodes.clear()
+	for btn in palette_buttons:
+		btn["node"].queue_free()
+	palette_buttons.clear()
+	var cat: String = categories[input_index]
+	palette_header.text = "Vælg " + CATEGORY_NAMES[cat].to_lower() + ":"
+	var options: Dictionary
+	match cat:
+		"skole":
+			options = {}
+			for s in available_schools:
+				options[s] = SCHOOLS[s]
+		"størrelse":
+			options = SIZES
+		"levering":
+			options = DELIVERIES
+		"varighed":
+			options = DURATIONS
 	var cols := 3
 	var btn_w := 200.0
-	var btn_h := 110.0
-	var gap := 20.0
+	var btn_h := 88.0
+	var gap := 16.0
 	var total_w := cols * btn_w + (cols - 1) * gap
 	var x0 := (720.0 - total_w) / 2.0
-	var y0 := 810.0
-	for i in palette_ids.size():
-		var id: String = palette_ids[i]
+	var y0 := 816.0
+	var i := 0
+	for key in options:
 		var btn := ColorRect.new()
-		btn.color = ELEMENTS[id]["color"].darkened(0.25)
+		btn.color = options[key]["color"].darkened(0.25)
 		btn.position = Vector2(x0 + (i % cols) * (btn_w + gap), y0 + (i / cols) * (btn_h + gap))
 		btn.size = Vector2(btn_w, btn_h)
 		game_layer.add_child(btn)
-		palette_nodes[id] = btn
+		palette_buttons.append({"category": cat, "value": key, "node": btn})
 		var lbl := Label.new()
-		lbl.text = ELEMENTS[id]["name"]
-		lbl.add_theme_font_size_override("font_size", 30)
+		lbl.text = options[key]["name"]
+		lbl.add_theme_font_size_override("font_size", 26)
 		lbl.add_theme_color_override("font_color", Color(1, 1, 1))
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.size = btn.size
 		btn.add_child(lbl)
+		i += 1
 
 
 func _handle_tap(pos: Vector2) -> void:
@@ -249,28 +322,61 @@ func _handle_tap(pos: Vector2) -> void:
 		if restart_node.get_global_rect().has_point(pos):
 			_restart()
 		return
-	for id in palette_nodes:
-		var node: ColorRect = palette_nodes[id]
+	for btn in palette_buttons:
+		var node: ColorRect = btn["node"]
 		if node.get_global_rect().has_point(pos):
-			_pick(id)
+			_pick(btn["category"], btn["value"])
 			return
 
 
-func _pick(id: String) -> void:
+func _pick(cat: String, value: String) -> void:
 	if state != "playing":
 		return
-	if id == recipe[input_index]:
-		slot_nodes[input_index].color = ELEMENTS[id]["color"]
+	if cat != categories[input_index]:
+		_game_over("Forkert komponent!")
+		return
+	if value == order["recipe"][cat]:
+		var slot: ColorRect = slot_nodes[input_index]
+		slot.color = _component_color(cat, value)
+		var lbl := slot.get_child(0) as Label
+		lbl.text = CATEGORY_NAMES[cat] + ": " + _component_name(cat, value)
+		lbl.add_theme_color_override("font_color", Color(0.1, 0.1, 0.15))
 		input_index += 1
 		_update_status()
-		if input_index >= recipe.size():
+		if input_index >= categories.size():
 			_success()
+		else:
+			_build_palette()
 	else:
-		_game_over("Forkert ingrediens!")
+		_game_over("Forkert " + CATEGORY_NAMES[cat].to_lower() + "!")
+
+
+func _component_color(cat: String, value: String) -> Color:
+	match cat:
+		"skole":
+			return SCHOOLS[value]["color"]
+		"størrelse":
+			return SIZES[value]["color"]
+		"levering":
+			return DELIVERIES[value]["color"]
+		_:
+			return DURATIONS[value]["color"]
+
+
+func _component_name(cat: String, value: String) -> String:
+	match cat:
+		"skole":
+			return SCHOOLS[value]["name"]
+		"størrelse":
+			return SIZES[value]["name"]
+		"levering":
+			return DELIVERIES[value]["name"]
+		_:
+			return DURATIONS[value]["name"]
 
 
 func _success() -> void:
-	score += 10 * recipe.size() + int(patience)
+	score += 10 * categories.size() + int(patience)
 	level += 1
 	_new_round()
 
@@ -293,5 +399,10 @@ func _update_score_label() -> void:
 	score_label.text = "Point: %d   Niveau: %d" % [score, level]
 
 
+func _update_order_label() -> void:
+	order_name_label.text = "Bestilling: " + order["name"]
+	order_quote_label.text = "“" + order["quote"] + "”"
+
+
 func _update_status() -> void:
-	status_label.text = "Sammensat: %d / %d" % [input_index, recipe.size()]
+	status_label.text = "Komponent %d / %d" % [input_index, categories.size()]
